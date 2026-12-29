@@ -34,7 +34,11 @@ console.log(
 );
 
 serve(
-  { fetch: createApp({ learningDir, staticDir, agent: { jobs, status, maxBudgetUsd }, usageFile }).fetch, port },
+  {
+    fetch: createApp({ learningDir, staticDir, agent: { jobs, status, maxBudgetUsd }, usageFile }).fetch,
+    port,
+    hostname: "127.0.0.1",
+  },
   (info) => {
     console.log(`API: http://localhost:${info.port}/api  (курсы из ${learningDir})`);
   },

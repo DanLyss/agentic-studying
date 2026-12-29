@@ -57,6 +57,7 @@ import {
   parseLectureCards,
   readDecks,
 } from "./lectures.ts";
+import { localOnly } from "./local-only.ts";
 import { finishPdfs, MaterialError, materialsPrompt, resolveMaterials, saveMaterials } from "./materials.ts";
 import { checkPdfTools } from "./pdf.ts";
 import {
@@ -959,6 +960,7 @@ export function createApp({
     });
   });
 
+  app.use("*", localOnly);
   app.route("/api", api);
   // До статики: неизвестные /api/* не должны уходить в SPA-fallback.
   app.all("/api/*", (c) => fail(c, 404, { error: "нет такой ручки" }));
