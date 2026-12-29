@@ -23,6 +23,9 @@ if (staticDir && !existsSync(staticDir))
 /** Расход агента по задачам — в папке приложения, не в vault. */
 const usageFile = join(appDir, ".data", "agent-usage.jsonl");
 
+/** Домашки — вне vault и приложения: агент их не читает. */
+const homeworkDir = process.env.HOMEWORK_DIR || undefined;
+
 const { runner, status, maxBudgetUsd } = await connectAgent(appDir, learningDir);
 const jobs = runner
   ? new JobManager({ runner, courseIds: () => listCourseIds(learningDir), usageFile, provider: status.provider })
@@ -35,7 +38,7 @@ console.log(
 
 serve(
   {
-    fetch: createApp({ learningDir, staticDir, agent: { jobs, status, maxBudgetUsd }, usageFile }).fetch,
+    fetch: createApp({ learningDir, staticDir, agent: { jobs, status, maxBudgetUsd }, usageFile, homeworkDir }).fetch,
     port,
     hostname: "127.0.0.1",
   },

@@ -112,6 +112,8 @@ export function describe(req: AgentJobRequest): {
   mode: RunSpec["mode"];
 } {
   switch (req.kind) {
+    case "study":
+      return { title: req.text, prompt: req.text, effort: "medium", mode: "answer" };
     case "ask":
       // Промпт с содержимым шага собирает app.ts (ask.ts) и передаёт в start().
       return { title: "Вопрос по слайду", prompt: req.text, effort: "medium", mode: "answer" };

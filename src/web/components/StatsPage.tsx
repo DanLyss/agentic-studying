@@ -16,6 +16,7 @@ import { Markdown } from "./content/Markdown.tsx";
 import { ErrorBox } from "./ErrorBox.tsx";
 
 const KIND_LABEL: Record<AgentJobKind, string> = {
+  study: "Курс по лекциям",
   "next-step": "следующий шаг",
   "new-course": "новый курс",
   "add-goal": "новая цель",

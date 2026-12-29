@@ -5,3 +5,4 @@ export * from "./lectures.ts";
 export * from "./progress.ts";
 export * from "./step.ts";
 export * from "./study.ts";
+export * from "./study-state.ts";

@@ -1,6 +1,6 @@
 /** Формы ответов HTTP API. Общие для сервера и фронтенда. */
 import type { z } from "zod";
-import type { Course, Grade, Progress, Question, Step } from "../schema/index.ts";
+import type { Course, Grade, Progress, Question, Step, StudySettings } from "../schema/index.ts";
 
 export type CourseSummary = {
   id: string;
@@ -125,7 +125,23 @@ export type UploadAttachmentResponse = { name: string };
    Агент (Claude Agent SDK): генерация уроков и разбор ответов из плеера.
    ================================================================ */
 
+export type StudyLecture = {
+  id: string;
+  title: string;
+  transcription: "none" | "running" | "done" | "error";
+  transcriptionError?: string;
+  hasVideo: boolean;
+  parts: { step: string; label: string; title: string; generated: boolean }[];
+};
+
+export type StudyCourseResponse = {
+  study: StudySettings;
+  lectures: StudyLecture[];
+  homework: { id: string; title: string; done: boolean }[];
+};
+
 export type AgentJobKind =
+  | "study"
   | "next-step"
   | "new-course"
   | "add-goal"
@@ -143,6 +159,8 @@ export type AgentJobKind =
 
 /** `POST /api/agent/jobs` */
 export type AgentJobRequest =
+  /** Задачи курса по лекциям: промпт и разбор ответа — в server/study. */
+  | { kind: "study"; course: string; text: string }
   | { kind: "next-step"; course: string }
   | { kind: "new-course"; topic: string; goals?: string[]; materials?: Materials }
   | { kind: "add-goal"; course: string; goal: string; materials?: Materials }

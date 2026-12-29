@@ -1,6 +1,6 @@
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { homedir, tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 import { serveStatic } from "@hono/node-server/serve-static";
 import { type Context, Hono } from "hono";
@@ -97,6 +97,7 @@ import {
 } from "./repetition.ts";
 import { applyReview } from "./review.ts";
 import { loadStats } from "./stats.ts";
+import { studyRoutes } from "./study/routes.ts";
 import { runCode, runCodeAnswers } from "./study/run-code.ts";
 
 export type AppOptions = {
@@ -108,6 +109,10 @@ export type AppOptions = {
   agent?: { jobs?: JobManager; status: AgentStatusResponse; maxBudgetUsd?: number };
   /** Временная папка для загруженных PDF (до перевода в markdown). */
   uploadsDir?: string;
+  /** Домашки: вне папки курсов, чтобы генерация квизов не могла их прочитать. */
+  homeworkDir?: string;
+  /** Часы для таймеров домашек (тесты). */
+  now?: () => Date;
   /** JSONL с расходом агента (его пишет JobManager) — для статистики. */
   usageFile?: string;
   /** Конспекты лекций (только чтение). По умолчанию — `<LEARNING_DIR>/../lectures`. */
@@ -166,6 +171,8 @@ export function createApp({
   usageFile,
   lecturesDir: lecturesOpt,
   uploadsDir = join(tmpdir(), "agentic-studying-uploads"),
+  homeworkDir = join(homedir(), ".agentic-studying", "homework"),
+  now,
 }: AppOptions) {
   const lecturesDir = lecturesOpt ?? join(learningDir, "..", "lectures");
   const app = new Hono();
@@ -976,6 +983,7 @@ export function createApp({
   });
 
   app.use("*", localOnly);
+  api.route("/study", studyRoutes({ learningDir, homeworkDir, jobs: agent?.jobs, now }));
   app.route("/api", api);
   // До статики: неизвестные /api/* не должны уходить в SPA-fallback.
   app.all("/api/*", (c) => fail(c, 404, { error: "нет такой ручки" }));
