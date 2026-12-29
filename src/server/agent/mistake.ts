@@ -41,6 +41,7 @@ const clip = (s: string, max: number) => (s.length > max ? `${s.slice(0, max).tr
 function slideBrief(s: Slide, n: number): string {
   const parts: string[] = [s.lead ?? ""];
   if (s.kind === "text") parts.push(s.body, ...(s.cards ?? []).map((c) => `${c.title}: ${c.body}`));
+  if (s.kind === "page") parts.push(s.text);
   if (s.kind === "diagram") parts.push(s.caption ?? "");
   if (s.kind === "code") parts.push(`${s.file ? `${s.file}\n` : ""}${s.code}`);
   if (s.kind === "formula") parts.push(s.tex, ...s.terms.map((t) => `${t.name} — ${t.body}`), s.body ?? "");

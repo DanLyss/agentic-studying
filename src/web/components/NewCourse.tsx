@@ -7,6 +7,7 @@ import { courseHref, reviewHref } from "@/lib/use-hash-route.ts";
 import { useTitle } from "../lib/use-title.ts";
 import { AgentJobPanel } from "./AgentJobPanel.tsx";
 import { emptyMaterials, MaterialsInput, toMaterials } from "./MaterialsInput.tsx";
+import { NewStudyCourse } from "./study/NewStudyCourse.tsx";
 
 /** Главная: новый курс по теме — план и первый шаг генерирует агент (/lesson). */
 export function NewCourse() {
@@ -23,6 +24,7 @@ export function NewCourse() {
   return (
     <div className="max-w-[720px]">
       <ReviewBanner />
+      <NewStudyCourse />
       <h1 className="text-[1.9rem] leading-tight font-[650]">Что хочешь изучить?</h1>
       <p className="mt-2 text-muted">
         Задай тему или приложи материалы. Агент составит план курса и подготовит первый урок.

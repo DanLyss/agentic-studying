@@ -20,6 +20,7 @@ const MAX_SLIDE_CHARS = 1500;
 function slideText(s: Slide): string {
   const parts: (string | undefined)[] = [s.lead];
   if (s.kind === "text") parts.push(s.body, ...(s.cards ?? []).map((c) => `${c.title}: ${c.body}`), s.footer);
+  if (s.kind === "page") parts.push(s.text);
   if (s.kind === "diagram") parts.push(s.caption);
   if (s.kind === "code") parts.push(...s.annotations.map((a) => `${a.title}: ${a.body}`));
   if (s.kind === "formula") parts.push(`$$${s.tex}$$`, ...s.terms.map((t) => `${t.name} — ${t.body}`), s.body);

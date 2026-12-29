@@ -11,6 +11,7 @@ import { AgentJobPanel } from "./AgentJobPanel.tsx";
 import { ErrorBox } from "./ErrorBox.tsx";
 import { emptyMaterials, MaterialsInput, toMaterials } from "./MaterialsInput.tsx";
 import { AddStepAfter } from "./quiz/AddStepAfter.tsx";
+import { StudyCourse } from "./study/StudyCourse.tsx";
 
 type StepStatus = "done" | "in_progress" | "not_started" | "not_generated";
 
@@ -35,6 +36,7 @@ export function CoursePlan({ courseId }: { courseId: string }) {
   if (state.status === "error") return <ErrorBox error={state.error} />;
 
   const { course, progress, generated } = state.data;
+  if (course.study) return <StudyCourse key={courseId} courseId={courseId} course={course} onChange={reload} />;
   const gen = new Set(generated);
   const planned = course.subtopics.reduce((n, s) => n + s.steps.length, 0);
   // Первый по плану несгенерированный шаг — подсказка, как продолжить курс.

@@ -118,3 +118,16 @@ export const api = {
   startJob: (body: AgentJobRequest) => request<AgentJob>("/agent/jobs", { method: "POST", body }),
   cancelJob: (id: string) => request<AgentJob>(`/agent/jobs/${id}`, { method: "DELETE" }),
 };
+
+/** API курса по лекциям (/api/study). FormData уходит как есть, остальное — JSON. */
+export async function study<T>(path: string, method = "GET", body?: unknown): Promise<T> {
+  if (!(body instanceof FormData)) {
+    return request<T>(`/study${path}`, method === "GET" ? undefined : { method, body: body ?? {} });
+  }
+  const res = await fetch(`/api/study${path}`, { method, body });
+  if (!res.ok) {
+    const err = (await res.json().catch(() => undefined)) as ApiError | undefined;
+    throw new ApiRequestError(res.status, err);
+  }
+  return (await res.json()) as T;
+}

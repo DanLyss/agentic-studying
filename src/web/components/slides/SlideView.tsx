@@ -2,6 +2,7 @@ import type { Slide } from "../../../schema/index.ts";
 import { CodeSlide } from "./CodeSlide.tsx";
 import { DiagramSlide } from "./DiagramSlide.tsx";
 import { FormulaSlide } from "./FormulaSlide.tsx";
+import { PageSlide, VideoSlide } from "./MediaSlides.tsx";
 import { PretestSlide } from "./PretestSlide.tsx";
 import { SlideFrame } from "./SlideFrame.tsx";
 import { TextSlide } from "./TextSlide.tsx";
@@ -34,5 +35,9 @@ function SlideBody({ slide, pretestChoice, onPretestChoice }: SlideViewProps) {
       return <CodeSlide slide={slide} />;
     case "formula":
       return <FormulaSlide slide={slide} />;
+    case "page":
+      return <PageSlide slide={slide} />;
+    case "video":
+      return <VideoSlide slide={slide} />;
   }
 }

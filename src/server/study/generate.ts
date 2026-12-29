@@ -106,7 +106,7 @@ export function partPrompt(course: StudyCourse, label: string, part: Part, media
     `Курс «${course.title}», часть лекции ${label}. Обзор курса (только контекст, не учебный материал): ${course.description}`,
     "Занятие по части рассчитано на 25–35 минут.",
     slides
-      ? 'Сделай по конспекту слайды (6–8) и квиз. Формат: {"title","goal","estMinutes","slides":[…],"quiz":[…]}. Слайды: {"id":"s1","kind":"text","title","body","callout"?} | {"id","kind":"code","title","lang","code","annotations":[{"lines":[1,2],"text"}]} | {"id","kind":"formula","title","tex","terms":[{"tex","label"}]} | {"id","kind":"diagram","title","mermaid"}. Всё — только из конспекта.'
+      ? 'Сделай по конспекту слайды (6–8) и квиз. Формат: {"title","goal","estMinutes","slides":[…],"quiz":[…]}. Слайды: {"id":"s1","kind":"text","title","body","callout"?} | {"id","kind":"code","title","lang","code","annotations":[{"lines":[1,2],"title","body"}]} | {"id","kind":"formula","title","tex","terms":[{"name","body"}]} | {"id","kind":"diagram","title","mermaid"}. Всё — только из конспекта.'
       : 'Слайды НЕ пиши: ученик смотрит материал лектора как есть. Составь только квиз. Формат: {"title","goal","estMinutes","quiz":[…]}.',
     "",
     quizRules(course),

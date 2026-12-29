@@ -111,5 +111,5 @@ export function useAgentJob({
     setError(undefined);
   }, []);
 
-  return { job, error, start, cancel, dismiss, running: job?.status === "running" };
+  return { job, error, start, attach, cancel, dismiss, running: job?.status === "running" };
 }

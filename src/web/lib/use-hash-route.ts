@@ -15,6 +15,8 @@ export type Route =
   | { name: "review" }
   | { name: "lectures" }
   | { name: "course"; courseId: string }
+  | { name: "homework"; courseId: string; homework: string }
+  | { name: "exam"; courseId: string }
   | { name: "step"; courseId: string; subtopic: string; step: string; quiz: boolean };
 
 function decode(part: string): string | undefined {
@@ -34,6 +36,10 @@ export function parseRoute(hash: string): Route {
   if (parts.some((p) => p === undefined) || parts[0] !== "courses" || !parts[1]) return { name: "home" };
   const courseId = parts[1] as string;
   if (parts.length === 2) return { name: "course", courseId };
+  if (parts.length === 3 && parts[2] === "exam") return { name: "exam", courseId };
+  if (parts.length === 4 && parts[2] === "homework") {
+    return { name: "homework", courseId, homework: parts[3] as string };
+  }
   if ((parts.length === 5 || (parts.length === 6 && parts[5] === "quiz")) && parts[2] === "steps") {
     return { name: "step", courseId, subtopic: parts[3] as string, step: parts[4] as string, quiz: parts.length === 6 };
   }
@@ -55,5 +61,13 @@ export const statsHref = () => "#/stats";
 export const reviewHref = () => "#/review";
 export const lecturesHref = () => "#/lectures";
 export const courseHref = (id: string) => `#/courses/${encodeURIComponent(id)}`;
+export const examHref = (id: string) => `${courseHref(id)}/exam`;
+export const homeworkHref = (id: string, hw: string) => `${courseHref(id)}/homework/${encodeURIComponent(hw)}`;
 export const stepHref = (id: string, subtopic: string, step: string) =>
   `${courseHref(id)}/steps/${encodeURIComponent(subtopic)}/${encodeURIComponent(step)}`;
+
+/** Курс из адреса — для ссылок на его файлы изнутри слайдов. */
+export function useParamsCourse(): string {
+  const route = useHashRoute();
+  return "courseId" in route ? route.courseId : "";
+}

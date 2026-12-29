@@ -5,6 +5,8 @@ import { NewCourse } from "./components/NewCourse.tsx";
 import { StepPlayer } from "./components/player/StepPlayer.tsx";
 import { ReviewPage } from "./components/ReviewPage.tsx";
 import { StatsPage } from "./components/StatsPage.tsx";
+import { ExamPage } from "./components/study/ExamPage.tsx";
+import { HomeworkPage } from "./components/study/HomeworkPage.tsx";
 import { homeHref, useHashRoute } from "./lib/use-hash-route.ts";
 
 export function App() {
@@ -14,7 +16,7 @@ export function App() {
     return <StepPlayer courseId={route.courseId} subtopic={route.subtopic} step={route.step} quiz={route.quiz} />;
   }
 
-  const courseId = route.name === "course" ? route.courseId : undefined;
+  const courseId = "courseId" in route ? route.courseId : undefined;
   const section =
     route.name === "stats" || route.name === "review" || route.name === "lectures" ? route.name : undefined;
   const crumb = courseId ?? (section && { stats: "статистика", review: "повторение", lectures: "лекции" }[section]);
@@ -35,7 +37,11 @@ export function App() {
         <CourseList activeId={courseId} section={section} />
       </aside>
       <main className="overflow-y-auto px-10 py-8">
-        {courseId ? (
+        {route.name === "homework" ? (
+          <HomeworkPage key={route.homework} courseId={route.courseId} id={route.homework} />
+        ) : route.name === "exam" ? (
+          <ExamPage courseId={route.courseId} />
+        ) : courseId ? (
           <CoursePlan courseId={courseId} />
         ) : section === "stats" ? (
           <StatsPage />
