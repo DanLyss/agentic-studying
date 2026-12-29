@@ -26,6 +26,7 @@ export const QuizSubmissionBody = z.strictObject({
         question: z.string(),
         answer: z.union([Index, z.string()]),
         confidence: Confidence,
+        hinted: z.boolean().optional(),
       }),
     )
     .min(1),
@@ -105,6 +106,9 @@ export function applyStepPatch(progress: Progress, step: Step, patch: StepProgre
   };
 }
 
+/** Итоги прогона задач на код: id вопроса → верно/нет. Запускает их app.ts до записи. */
+export type CodeResults = Map<string, "correct" | "wrong">;
+
 function checkAnswer(q: Question, answer: number | string): "correct" | "wrong" | "pending" {
   if (q.type === "mcq") {
     if (typeof answer !== "number") throw new ProgressError(422, `${q.id}: ответ на тестовый вопрос — номер варианта`);
@@ -120,7 +124,13 @@ function checkAnswer(q: Question, answer: number | string): "correct" | "wrong" 
  * Очередь: неверный mcq — в очередь (или сброс интервала) с due = завтра; верный ответ на вопрос,
  * который уже в очереди, — удваивает интервал. Открытые вопросы ставит в очередь /review.
  */
-export function applyQuizSubmission(progress: Progress, step: Step, body: QuizSubmission, now: Date): Progress {
+export function applyQuizSubmission(
+  progress: Progress,
+  step: Step,
+  body: QuizSubmission,
+  now: Date,
+  code: CodeResults = new Map(),
+): Progress {
   const byId = new Map(step.quiz.map((q) => [q.id, q]));
   const seen = new Set<string>();
   for (const a of body.answers) {
@@ -137,7 +147,8 @@ export function applyQuizSubmission(progress: Progress, step: Step, body: QuizSu
     // biome-ignore lint/style/noNonNullAssertion: проверено выше
     const q = byId.get(a.question)!;
     const key = questionKey(step, q.id);
-    const result = checkAnswer(q, typeof a.answer === "string" ? a.answer.trim() : a.answer);
+    const checked = checkAnswer(q, typeof a.answer === "string" ? a.answer.trim() : a.answer);
+    const result = q.type === "code" ? (code.get(q.id) ?? "wrong") : checked;
     const i = queue.findIndex((r) => r.question === key);
     if (result === "wrong") {
       const item = {
@@ -146,6 +157,11 @@ export function applyQuizSubmission(progress: Progress, step: Step, body: QuizSu
         due: localDate(now, 1),
         intervalDays: 1,
       };
+      if (i === -1) queue.push(item);
+      else queue[i] = item;
+    } else if (a.hinted) {
+      // С подсказкой — не засчитано: вернётся завтра.
+      const item = { question: key, reason: "hint" as const, due: localDate(now, 1), intervalDays: 1 };
       if (i === -1) queue.push(item);
       else queue[i] = item;
     } else if (result === "correct" && i !== -1) {
@@ -161,6 +177,7 @@ export function applyQuizSubmission(progress: Progress, step: Step, body: QuizSu
       confidence: a.confidence,
       result,
       source: "quiz" as const,
+      ...(a.hinted ? { hinted: true } : {}),
     };
   });
 

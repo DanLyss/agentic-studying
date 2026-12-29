@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { IsoDateTime, Markdown, SchemaVersion, Slug, Source, StepId } from "./common.ts";
+import { StudySettings } from "./study.ts";
 
 /** Шаг в плане подтемы. Сам шаг (`<подтема>/<id>.json`) генерируется позже, по мере прохождения. */
 export const StepOutline = z.object({
@@ -26,7 +27,8 @@ export const CodeRef = z.object({
 });
 
 /** `course.json`: план курса — подтемы и шаги. */
-export const Course = z.object({
+export const Course = z
+  .object({
   schemaVersion: SchemaVersion,
   id: Slug,
   title: z.string(),
@@ -43,8 +45,11 @@ export const Course = z.object({
   /** Общие источники курса. У слайдов могут быть свои. */
   sources: z.array(Source).default([]),
   code: CodeRef.optional(),
-  subtopics: z.array(Subtopic).min(1),
-});
+  subtopics: z.array(Subtopic),
+  /** Курс по лекциям: план растёт по мере загрузки. Нет поля — обычный курс по теме. */
+  study: StudySettings.optional(),
+})
+  .refine((c) => c.study || c.subtopics.length > 0, { path: ["subtopics"], message: "в плане курса нет подтем" });
 export type Course = z.infer<typeof Course>;
 export type Subtopic = z.infer<typeof Subtopic>;
 export type StepOutline = z.infer<typeof StepOutline>;

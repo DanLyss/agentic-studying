@@ -74,7 +74,7 @@ function cardBlock(c: AskCardContext): string[] {
     return out;
   }
   out.push("Образцовый ответ (ученик его видел):", ...quoted(q.reference), "");
-  out.push("Критерии (что должно прозвучать):", ...q.rubric.map((r, i) => `${i + 1}. ${r}`), "");
+  if ("rubric" in q) out.push("Критерии (что должно прозвучать):", ...q.rubric.map((r, i) => `${i + 1}. ${r}`), "");
   out.push("Ответ ученика:", ...quoted(String(c.answer)));
   out.push(
     c.result ? `Оценка ответа: ${RESULT[c.result]}.` : "Ученик ещё не оценил свой ответ — сверяет его с эталоном.",

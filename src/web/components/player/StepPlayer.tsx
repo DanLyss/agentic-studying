@@ -332,6 +332,7 @@ function Player({
                 onProgress={acceptProgress}
                 onFinish={onFinish}
                 inKonspekt={inKonspekt}
+                timers={course.study?.timers}
               />
             )}
           </motion.div>

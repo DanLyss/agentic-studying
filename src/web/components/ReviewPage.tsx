@@ -12,6 +12,7 @@ import { Markdown } from "./content/Markdown.tsx";
 import { ErrorBox } from "./ErrorBox.tsx";
 import { LectureNote } from "./LectureNote.tsx";
 import { plural } from "./player/logic.ts";
+import { CodeEditor } from "./study/CodeEditor.tsx";
 
 const REASON: Record<string, string> = {
   sure_wrong: "уверенно ошибся",
@@ -196,6 +197,8 @@ function CardView({
       <Markdown className="text-[1.1em] font-medium">{q.prompt}</Markdown>
       {q.type === "mcq" ? (
         <McqCard card={card} submit={submit} sending={sending} onNext={onAnswered} />
+      ) : q.type === "code" ? (
+        <CodeCard key={card.id} task={q} submit={submit} sending={sending} onNext={onAnswered} />
       ) : (
         <OpenCard card={card} submit={submit} sending={sending} onNext={onAnswered} />
       )}
@@ -365,6 +368,49 @@ function McqCard({
         </>
       )}
     </>
+  );
+}
+
+function CodeCard({
+  task,
+  submit,
+  sending,
+  onNext,
+}: {
+  task: Extract<ReviewCard["question"], { type: "code" }>;
+  submit: Submit;
+  sending: boolean;
+  onNext: (g: Grade, days: number) => void;
+}) {
+  const [code, setCode] = useState(task.starter);
+  const [res, setRes] = useState<{ result: Grade; days: number }>();
+  return (
+    <div className="mt-4 grid gap-3">
+      <CodeEditor task={task} value={code} onChange={setCode} />
+      {!res ? (
+        <button
+          type="button"
+          disabled={sending}
+          onClick={async () => setRes(await submit(code))}
+          className="justify-self-start rounded-lg bg-accent px-4 py-2 font-semibold text-white disabled:opacity-50"
+        >
+          {sending ? "Проверяем…" : "Сдать"}
+        </button>
+      ) : (
+        <>
+          <p className={res.result === "correct" ? "text-ok" : "text-bad"}>
+            {res.result === "correct" ? "✓ Тесты пройдены" : "✗ Не пройдены — вернётся завтра"}
+          </p>
+          <button
+            type="button"
+            onClick={() => onNext(res.result, res.days)}
+            className="justify-self-start rounded-lg bg-accent px-4 py-2 font-semibold text-white"
+          >
+            Дальше
+          </button>
+        </>
+      )}
+    </div>
   );
 }
 

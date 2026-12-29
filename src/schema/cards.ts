@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CardId, IsoDateTime, SchemaVersion, Slug } from "./common.ts";
 import { StepKey } from "./progress.ts";
-import { OpenQuestion } from "./step.ts";
+import { Question } from "./step.ts";
 
 /**
  * Свои карточки повторения курса: `learning/<курс>/cards.json`. Отдельно от квизов шагов —
@@ -14,9 +14,9 @@ export const CourseCard = z.object({
   /** Шаг, к которому относится карточка; ключ в очереди повторения — `<шаг>/<id>`. */
   step: StepKey,
   /** Откуда взялась: вопрос ученика (`at` вопроса) или объяснение своими словами (`at` объяснения). */
-  from: z.object({ kind: z.enum(["question", "explanation"]), at: IsoDateTime }),
+  from: z.object({ kind: z.enum(["question", "explanation", "homework"]), at: IsoDateTime }),
   /** Вопрос на понимание; `question.id` совпадает с `id` карточки. */
-  question: OpenQuestion,
+  question: Question,
   createdAt: IsoDateTime,
 });
 export type CourseCard = z.infer<typeof CourseCard>;

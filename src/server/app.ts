@@ -20,6 +20,7 @@ import type {
   ReviewAnswerResponse,
   ReviewCard,
   ReviewSessionResponse,
+  RunCodeResponse,
   StatsResponse,
   StepResponse,
   UploadAttachmentResponse,
@@ -27,6 +28,7 @@ import type {
 } from "../lib/api.ts";
 import {
   CardId,
+  CodeQuestion,
   Confidence,
   Course,
   type CourseCards,
@@ -95,6 +97,7 @@ import {
 } from "./repetition.ts";
 import { applyReview } from "./review.ts";
 import { loadStats } from "./stats.ts";
+import { runCode, runCodeAnswers } from "./study/run-code.ts";
 
 export type AppOptions = {
   /** Абсолютный путь к папке с курсами. */
@@ -252,6 +255,14 @@ export function createApp({
       : fail(c, 422, { error: `${label} не прошёл схему`, issues: res.issues });
   });
 
+  /* ---------------- Задачи на код ---------------- */
+
+  api.post("/run", async (c) => {
+    const body = await parseBody(c, z.strictObject({ task: CodeQuestion, code: z.string().max(100_000) }));
+    if (body instanceof Response) return body;
+    return c.json<RunCodeResponse>(await runCode(body.task, body.code));
+  });
+
   api.get("/stats", async (c) => c.json<StatsResponse>(await loadStats(learningDir, usageFile, new Date())));
 
   /* ---------------- Материалы к теме ---------------- */
@@ -397,7 +408,10 @@ export function createApp({
       const card = await loadCard(body.card);
       let result: Grade;
       try {
-        result = gradeAnswer(card.question, body.answer, body.grade);
+        if (card.question.type === "code") {
+          if (typeof body.answer !== "string") return fail(c, 422, { error: "ответ на задачу — текст программы" });
+          result = (await runCode(card.question, body.answer)).passed ? "correct" : "wrong";
+        } else result = gradeAnswer(card.question, body.answer, body.grade);
       } catch (e) {
         return fail(c, 422, { error: (e as Error).message });
       }
@@ -510,9 +524,10 @@ export function createApp({
     if (p instanceof Response) return p;
     const body = await parseBody(c, QuizSubmissionBody);
     if (body instanceof Response) return body;
-    return write(c, p.id, async (progress) =>
-      applyQuizSubmission(progress, await loadStep(p.id, p.subtopic, p.step), body, new Date()),
-    );
+    return write(c, p.id, async (progress) => {
+      const step = await loadStep(p.id, p.subtopic, p.step);
+      return applyQuizSubmission(progress, step, body, new Date(), await runCodeAnswers(step.quiz, body.answers));
+    });
   });
 
   api.patch("/courses/:id/progress/attempts/:index", async (c) => {

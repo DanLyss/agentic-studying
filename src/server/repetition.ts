@@ -112,6 +112,7 @@ export function gradeAnswer(q: Question, answer: number | string, grade: Grade |
     }
     return answer === q.answer ? "correct" : "wrong";
   }
+  if (q.type === "code") throw new Error("задачу на код проверяет запуск тестов");
   if (!grade) throw new Error("для открытого вопроса нужна оценка: correct, partial или wrong");
   return grade;
 }

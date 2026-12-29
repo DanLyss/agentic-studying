@@ -76,7 +76,19 @@ export type QuizSubmission = {
     question: string;
     answer: number | string;
     confidence: "sure" | "unsure" | "guess";
+    /** Ответ дан после открытия подсказки — вопрос вернётся в повторение. */
+    hinted?: boolean;
   }[];
+};
+
+export type RunCodeRequest = { task: Extract<Question, { type: "code" }>; code: string };
+
+/** Прогон решения задачи на код. */
+export type RunCodeResponse = {
+  passed: boolean;
+  /** Ошибка сборки или запуска (тесты не прогонялись). */
+  error?: string;
+  cases: { ok: boolean; stdin: string; expected: string; actual: string; error?: string }[];
 };
 
 /**

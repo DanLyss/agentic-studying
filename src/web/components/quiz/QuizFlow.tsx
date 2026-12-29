@@ -6,6 +6,8 @@ import { cn } from "../../lib/utils.ts";
 import { AgentJobPanel } from "../AgentJobPanel.tsx";
 import { AddCard, CardMark } from "../CardMark.tsx";
 import { Markdown } from "../content/Markdown.tsx";
+import { CodeEditor } from "../study/CodeEditor.tsx";
+import { Hint } from "../study/Hint.tsx";
 import { AddStepAfter } from "./AddStepAfter.tsx";
 import { hasAttempts, lastAttempts, plural, type ReviewedQuestion, summarize } from "./quiz-data.ts";
 
@@ -19,10 +21,13 @@ export type QuizFlowProps = {
   onFinish: () => void;
   /** Есть ли уже раздел этого шага в konspekt.md курса. */
   inKonspekt: boolean;
+  /** Через сколько минут открывается подсказка (вопрос / задача на код). */
+  timers?: { quizHint: number; codingHint: number };
 };
 
 type Confidence = Attempt["confidence"];
-type Draft = { answer?: number | string; confidence?: Confidence };
+type Draft = { answer?: number | string; confidence?: Confidence; hinted?: boolean };
+const NO_TIMERS = { quizHint: 3, codingHint: 15 };
 
 const CONFIDENCE: [Confidence, string][] = [
   ["sure", "Уверен"],
@@ -40,7 +45,15 @@ export function QuizFlow(props: QuizFlowProps) {
   return <QuizFlowInner key={`${props.courseId}/${props.step.subtopic}/${props.step.id}`} {...props} />;
 }
 
-function QuizFlowInner({ courseId, step, progress, onProgress, onFinish, inKonspekt }: QuizFlowProps) {
+function QuizFlowInner({
+  courseId,
+  step,
+  progress,
+  onProgress,
+  onFinish,
+  inKonspekt,
+  timers = NO_TIMERS,
+}: QuizFlowProps) {
   const [current, setCurrent] = useState(progress);
   useEffect(() => setCurrent(progress), [progress]);
   const [mode, setMode] = useState<"quiz" | "review">(() => (hasAttempts(progress, step) ? "review" : "quiz"));
@@ -64,6 +77,7 @@ function QuizFlowInner({ courseId, step, progress, onProgress, onFinish, inKonsp
         <QuizScreen
           courseId={courseId}
           step={step}
+          timers={timers}
           canCancel={hasAttempts(current, step)}
           onCancel={() => switchTo("review")}
           onSubmitted={(p) => {
@@ -93,12 +107,14 @@ function QuizFlowInner({ courseId, step, progress, onProgress, onFinish, inKonsp
 function QuizScreen({
   courseId,
   step,
+  timers,
   canCancel,
   onCancel,
   onSubmitted,
 }: {
   courseId: string;
   step: Step;
+  timers: { quizHint: number; codingHint: number };
   canCancel: boolean;
   onCancel: () => void;
   onSubmitted: (p: Progress) => void;
@@ -134,10 +150,17 @@ function QuizScreen({
     try {
       const answers = step.quiz.map((q) => {
         const d = drafts[q.id] ?? {};
-        return { question: q.id, answer: d.answer ?? "", confidence: d.confidence ?? "guess" };
+        return {
+          question: q.id,
+          answer: d.answer ?? "",
+          confidence: d.confidence ?? "guess",
+          ...(d.hinted ? { hinted: true } : {}),
+        };
       });
       const p = await api.submitQuiz(courseId, step.subtopic, step.id, { answers });
       localStorage.removeItem(draftKey);
+      // Следующая попытка — новый отсчёт до подсказки.
+      for (const q of step.quiz) localStorage.removeItem(`hint-start:${draftKey}/${q.id}`);
       onSubmitted(p);
     } catch (e) {
       setError((e as Error).message);
@@ -160,7 +183,7 @@ function QuizScreen({
         return (
           <QuestionBlock key={q.id}>
             <div className="mb-2 flex flex-wrap gap-2">
-              <Tag>{q.type === "mcq" ? "Выбор" : "Своими словами"}</Tag>
+              <Tag>{q.type === "mcq" ? "Выбор" : q.type === "code" ? "Код" : "Своими словами"}</Tag>
               {q.origin && <Tag className="bg-warn-soft text-warn">{`↺ ${q.origin.label}`}</Tag>}
             </div>
             <Prompt n={qi + 1}>{q.prompt}</Prompt>
@@ -177,6 +200,12 @@ function QuizScreen({
                   </Option>
                 ))}
               </div>
+            ) : q.type === "code" ? (
+              <CodeEditor
+                task={q}
+                value={typeof d.answer === "string" ? d.answer : q.starter}
+                onChange={(v) => set(q.id, { answer: v })}
+              />
             ) : (
               <textarea
                 className={textareaClass}
@@ -184,6 +213,15 @@ function QuizScreen({
                 aria-label={`Ответ на вопрос ${qi + 1}`}
                 value={typeof d.answer === "string" ? d.answer : ""}
                 onChange={(e) => set(q.id, { answer: e.target.value })}
+              />
+            )}
+            {q.hint && (
+              <Hint
+                storageKey={`${draftKey}/${q.id}`}
+                minutes={q.type === "code" ? timers.codingHint : timers.quizHint}
+                text={q.hint}
+                opened={d.hinted === true}
+                onOpen={() => set(q.id, { hinted: true })}
               />
             )}
             <div className="mt-3 flex flex-wrap items-center gap-2 text-sm text-muted">
@@ -327,6 +365,8 @@ function ReviewScreen({
           <Prompt n={qi + 1}>{item.question.prompt}</Prompt>
           {item.question.type === "mcq" ? (
             <McqReview item={item} question={item.question} explaining={explaining} />
+          ) : item.question.type === "code" ? (
+            <CodeReview item={item} question={item.question} />
           ) : (
             <OpenReview
               courseId={courseId}
@@ -407,6 +447,25 @@ function McqReview({
       <Ref kind="explain">
         <Markdown>{question.explain}</Markdown>
       </Ref>
+    </>
+  );
+}
+
+function CodeReview({ item, question }: { item: ReviewedQuestion; question: Extract<Question, { type: "code" }> }) {
+  const a = item.attempt;
+  if (!a) return <Verdict kind="pend">Нет ответа в последней попытке</Verdict>;
+  const ok = a.result === "correct";
+  return (
+    <>
+      <Verdict kind={ok ? "ok" : "bad"}>{ok ? "✓ Тесты пройдены" : "✗ Тесты не пройдены"}</Verdict>
+      <pre className="overflow-x-auto rounded-lg bg-surface-2 p-3 font-mono text-[13px]">{String(a.answer)}</pre>
+      {ok && (
+        <details className="mt-2 text-sm">
+          <summary className="cursor-pointer text-accent">Эталонное решение</summary>
+          <pre className="mt-2 overflow-x-auto rounded-lg bg-accent-soft p-3 font-mono">{question.reference}</pre>
+        </details>
+      )}
+      {!ok && <p className="mt-2 text-sm text-muted">Задача вернётся в повторение — реши её заново.</p>}
     </>
   );
 }

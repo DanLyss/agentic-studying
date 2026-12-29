@@ -88,7 +88,7 @@ export function buildMistakePrompt(step: Step, items: MistakeItem[]): string {
         q.reference,
         "",
         "Критерии:",
-        ...q.rubric.map((r, j) => `${j + 1}. ${r}`),
+        ...("rubric" in q ? q.rubric.map((r, j) => `${j + 1}. ${r}`) : []),
         "",
         "Ответ ученика:",
         ...quote(String(it.answer)),

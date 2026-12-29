@@ -13,6 +13,8 @@ import type {
   ReviewAnswerRequest,
   ReviewAnswerResponse,
   ReviewSessionResponse,
+  RunCodeRequest,
+  RunCodeResponse,
   SelfRubricPatch,
   StatsResponse,
   StepProgressPatch,
@@ -95,6 +97,7 @@ export const api = {
   // Запись прогресса — контракт в src/lib/api.ts.
   updateStepProgress: (id: string, subtopic: string, step: string, patch: StepProgressPatch) =>
     request<Progress>(`${c(id)}/progress/steps/${subtopic}/${step}`, { method: "PATCH", body: patch }),
+  runCode: (body: RunCodeRequest) => request<RunCodeResponse>("/run", { method: "POST", body }),
   submitQuiz: (id: string, subtopic: string, step: string, body: QuizSubmission) =>
     request<Progress>(`${c(id)}/progress/steps/${subtopic}/${step}/quiz`, { method: "POST", body }).then(changesReview),
   setSelfRubric: (id: string, attemptIndex: number, body: SelfRubricPatch) =>

@@ -32,6 +32,8 @@ export const ClaudeReview = z.object({
 
 /** Одна попытка ответа. Попытки не перезаписываются: повторение добавляет новые. */
 export const Attempt = z.object({
+  /** Ответ дан после открытия подсказки. */
+  hinted: z.boolean().optional(),
   question: QuestionKey,
   at: IsoDateTime,
   /** Индекс варианта для mcq, текст для open. */
@@ -103,7 +105,7 @@ export type Explanation = z.infer<typeof Explanation>;
 export const ReviewItem = z.object({
   question: QuestionKey,
   /** question / explanation — новая своя карточка из вопроса ученика или из отзыва на объяснение. */
-  reason: z.enum(["wrong", "sure_wrong", "partial", "scheduled", "question", "explanation"]),
+  reason: z.enum(["wrong", "sure_wrong", "partial", "scheduled", "question", "explanation", "hint", "homework"]),
   /** Дата, начиная с которой вопрос показывается снова (YYYY-MM-DD). */
   due: z.iso.date(),
   intervalDays: z.number().int().min(1),

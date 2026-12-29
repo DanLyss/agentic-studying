@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { LineRange, Markdown, SchemaVersion, Slug, Source, StepId } from "./common.ts";
+import { CodeLanguage } from "./study.ts";
 
 /* ================================================================
    Слайды
@@ -109,12 +110,35 @@ export const FormulaSlide = z.object({
   body: Markdown.optional(),
 });
 
+/** Страница презентации лектора как есть: картинка и извлечённый из неё текст. */
+export const MediaName = z.string().regex(/^[a-z0-9][a-z0-9-]*\.[a-z0-9]{1,5}$/);
+
+export const PageSlide = z.object({
+  ...SlideBase,
+  kind: z.literal("page"),
+  /** Имя файла в `<курс>/_media/`. */
+  image: MediaName,
+  text: z.string().default(""),
+});
+
+/** Отрезок записи лекции. */
+export const VideoSlide = z.object({
+  ...SlideBase,
+  kind: z.literal("video"),
+  video: MediaName,
+  /** Секунды; to нет — до конца. */
+  from: z.number().min(0).default(0),
+  to: z.number().positive().optional(),
+});
+
 export const Slide = z.discriminatedUnion("kind", [
   PretestSlide,
   TextSlide,
   DiagramSlide,
   CodeSlide,
   FormulaSlide,
+  PageSlide,
+  VideoSlide,
 ]);
 export type Slide = z.infer<typeof Slide>;
 export type SlideKind = Slide["kind"];
@@ -132,6 +156,8 @@ export const QuestionOrigin = z.object({
 });
 
 const QuestionBase = {
+  /** Подсказка: открывается по таймеру; вопрос с подсказкой уходит в повторение. */
+  hint: Markdown.optional(),
   /** Уникален в пределах шага: q1, q2, … */
   id: z.string().regex(/^[a-z0-9-]+$/),
   prompt: Markdown,
@@ -156,7 +182,21 @@ export const OpenQuestion = z.object({
   rubric: z.array(z.string()).min(1).max(5),
 });
 
-export const Question = z.discriminatedUnion("type", [McqQuestion, OpenQuestion]);
+/** Задача на код: решение запускается локально на тестах. */
+export const CodeQuestion = z.object({
+  ...QuestionBase,
+  type: z.literal("code"),
+  language: CodeLanguage,
+  /** Заготовка в редакторе. */
+  starter: z.string(),
+  /** Дописывается после кода ученика (обычно main с проверками). */
+  harness: z.string().default(""),
+  cases: z.array(z.object({ stdin: z.string().default(""), stdout: z.string() })).min(1).max(12),
+  /** Эталонное решение: при генерации задачи проверяется, что оно проходит тесты. */
+  reference: z.string().min(1),
+});
+
+export const Question = z.discriminatedUnion("type", [McqQuestion, OpenQuestion, CodeQuestion]);
 export type Question = z.infer<typeof Question>;
 
 /* ================================================================
@@ -172,6 +212,6 @@ export const Step = z.object({
   goal: z.string(),
   estMinutes: z.number().int().positive(),
   slides: z.array(Slide).min(1),
-  quiz: z.array(Question).min(1).max(5),
+  quiz: z.array(Question).min(1).max(8),
 });
 export type Step = z.infer<typeof Step>;
