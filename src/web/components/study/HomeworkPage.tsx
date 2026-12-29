@@ -5,7 +5,7 @@ import { study } from "../../lib/api.ts";
 import { courseHref, stepHref } from "../../lib/use-hash-route.ts";
 import { Markdown } from "../content/Markdown.tsx";
 import { type Graded, StudyQuiz } from "./StudyQuiz.tsx";
-import { Button, card, field, useAction, useStudyJob } from "./ui.tsx";
+import { Button, card, Fold, field, useAction, useStudyJob } from "./ui.tsx";
 
 /** Минуты с момента, тикает раз в 15 секунд. */
 function useNow() {
@@ -73,11 +73,7 @@ export function HomeworkPage({ courseId, id }: { courseId: string; id: string })
         const topic = hw.quizzes[key];
         const passed = topic?.quiz.every((q) => topic.solved.includes(q.id));
         return (
-          <details key={key} className={card} open={!passed && !hw.startedAt}>
-            <summary className="cursor-pointer font-semibold">
-              {passed ? "✓ " : ""}
-              {part?.title ?? key}
-            </summary>
+          <Fold key={key} initial={!passed && !hw.startedAt} title={`${passed ? "✓ " : ""}${part?.title ?? key}`}>
             <div className="mt-3 grid gap-3">
               {part?.generated && (
                 <a href={stepHref(courseId, part.lecture, part.step)} className="text-sm text-accent">
@@ -107,7 +103,7 @@ export function HomeworkPage({ courseId, id }: { courseId: string; id: string })
                 </div>
               )}
             </div>
-          </details>
+          </Fold>
         );
       })}
 

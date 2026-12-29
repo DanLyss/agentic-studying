@@ -51,6 +51,11 @@ export function buildAskPrompt(c: AskContext): string {
     "",
     `Курс «${c.course.title}»: ${c.course.description}`,
   ];
+  if (c.course.study) {
+    out.push(
+      "Это университетский курс с домашками: не решай задания и не разбирай код ученика из домашки, не давай по ним подсказок; отвечай по теме слайда.",
+    );
+  }
   if (c.course.goals.length) out.push(`Цели ученика: ${c.course.goals.map((g) => `«${g}»`).join("; ")}`);
   out.push(
     "",

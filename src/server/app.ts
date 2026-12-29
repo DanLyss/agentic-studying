@@ -647,6 +647,11 @@ export function createApp({
       return fail(c, 404, { error: `курс «${body.course}» не найден` });
     }
     try {
+      if (body.kind === "insert-step" || body.kind === "next-step" || body.kind === "add-goal") {
+        if ((await loadCourse(body.course)).study) {
+          return fail(c, 422, { error: "в курсе по лекциям план растёт только с новыми лекциями" });
+        }
+      }
       if (body.kind === "insert-step") {
         const course = await loadCourse(body.course);
         const planned = course.subtopics.some((s) => s.steps.some((st) => `${s.id}/${st.id}` === body.after));

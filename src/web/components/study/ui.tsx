@@ -78,3 +78,22 @@ export function useStudyJob(courseId: string, onDone: (job: AgentJob) => void) {
   );
   return { start, running, view };
 }
+
+/** Раскрывающийся блок: содержимое (и таймеры подсказок в нём) появляется только после открытия. */
+export function Fold({
+  title,
+  initial = false,
+  children,
+}: {
+  title: ReactNode;
+  initial?: boolean;
+  children: ReactNode;
+}) {
+  const [open, setOpen] = useState(initial);
+  return (
+    <details className={card} open={open} onToggle={(e) => setOpen(e.currentTarget.open)}>
+      <summary className="cursor-pointer font-semibold">{title}</summary>
+      {open && children}
+    </details>
+  );
+}

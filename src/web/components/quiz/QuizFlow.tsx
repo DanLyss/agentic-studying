@@ -23,6 +23,8 @@ export type QuizFlowProps = {
   inKonspekt: boolean;
   /** Через сколько минут открывается подсказка (вопрос / задача на код). */
   timers?: { quizHint: number; codingHint: number };
+  /** В курсе по лекциям шаги вручную не добавляются. */
+  canAddSteps?: boolean;
 };
 
 type Confidence = Attempt["confidence"];
@@ -53,6 +55,7 @@ function QuizFlowInner({
   onFinish,
   inKonspekt,
   timers = NO_TIMERS,
+  canAddSteps = true,
 }: QuizFlowProps) {
   const [current, setCurrent] = useState(progress);
   useEffect(() => setCurrent(progress), [progress]);
@@ -94,6 +97,7 @@ function QuizFlowInner({
           onRetake={() => switchTo("quiz")}
           onFinish={onFinish}
           inKonspekt={inKonspekt}
+          canAddSteps={canAddSteps}
         />
       )}
     </section>
@@ -275,7 +279,9 @@ function ReviewScreen({
   onRetake,
   onFinish,
   inKonspekt,
+  canAddSteps,
 }: {
+  canAddSteps: boolean;
   courseId: string;
   step: Step;
   progress: Progress;
@@ -381,13 +387,15 @@ function ReviewScreen({
       ))}
 
       <ExplainYourself courseId={courseId} step={step} progress={progress} onProgress={onProgress} />
-      <div className="mt-[26px] border-t border-line pt-5">
-        <h3 className="mb-1 text-[1.05em] font-semibold">Добавить шаг после этого</h3>
-        <p className="mb-2.5 text-[15px] text-muted">
-          Повторить то, что не улеглось, или изучить что-то дополнительно. Шаг встанет в план сразу за текущим.
-        </p>
-        <AddStepAfter courseId={courseId} after={{ subtopic: step.subtopic, step: step.id }} />
-      </div>
+      {canAddSteps && (
+        <div className="mt-[26px] border-t border-line pt-5">
+          <h3 className="mb-1 text-[1.05em] font-semibold">Добавить шаг после этого</h3>
+          <p className="mb-2.5 text-[15px] text-muted">
+            Повторить то, что не улеглось, или изучить что-то дополнительно. Шаг встанет в план сразу за текущим.
+          </p>
+          <AddStepAfter courseId={courseId} after={{ subtopic: step.subtopic, step: step.id }} />
+        </div>
+      )}
 
       <LearnerQuestions
         courseId={courseId}

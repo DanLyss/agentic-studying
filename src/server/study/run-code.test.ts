@@ -40,3 +40,14 @@ describe("runCode", () => {
     expect(leak.cases[0]?.actual.trim()).toBe("None");
   });
 });
+
+describe("Rust", () => {
+  it("собирает и проверяет", async () => {
+    const t = task({
+      language: "rust",
+      harness: 'fn main(){println!("{}", add(2,3));}',
+      cases: [{ stdin: "", stdout: "5" }],
+    });
+    expect((await runCode(t, "fn add(a:i32,b:i32)->i32{a+b}")).passed).toBe(true);
+  }, 90_000);
+});

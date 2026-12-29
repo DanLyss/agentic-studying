@@ -5,7 +5,7 @@ import { study } from "../../lib/api.ts";
 import { courseHref, stepHref } from "../../lib/use-hash-route.ts";
 import { Markdown } from "../content/Markdown.tsx";
 import { type Graded, StudyQuiz } from "./StudyQuiz.tsx";
-import { Button, card, field, useAction, useStudyJob } from "./ui.tsx";
+import { Button, card, Fold, field, useAction, useStudyJob } from "./ui.tsx";
 
 type Question = Exam["questions"][number];
 
@@ -126,10 +126,7 @@ function Block({
   const passed = topic?.quiz.every((q) => topic.solved.includes(q.id));
   const done = questions.every((q) => q.pass1);
   return (
-    <details className={card}>
-      <summary className="cursor-pointer font-semibold">
-        {done ? "✓ " : ""}Блок {n}. {lecture.title}
-      </summary>
+    <Fold title={`${done ? "✓ " : ""}Блок ${n}. ${lecture.title}`}>
       <div className="mt-3 grid gap-4">
         <p className="flex flex-wrap gap-3 text-sm">
           1. Повтори слайды:
@@ -173,7 +170,7 @@ function Block({
           <ExamQuestion key={q.id} courseId={courseId} q={q} canMark={!!passed} mark={mark} />
         ))}
       </div>
-    </details>
+    </Fold>
   );
 }
 

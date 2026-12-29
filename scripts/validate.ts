@@ -82,6 +82,7 @@ export function validateCourseDir(dir: string) {
     }
   }
   for (const name of readdirSync(dir)) {
+    if (["_study", "_media"].includes(name) && course.study) continue;
     if (["course.json", "progress.json", "cards.json", "konspekt.md"].includes(name) || name.startsWith(".")) continue;
     if (!outline.has(name) || !statSync(join(dir, name)).isDirectory())
       warn(name, "", "не относится ни к одной подтеме курса");

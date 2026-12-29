@@ -333,6 +333,7 @@ function Player({
                 onFinish={onFinish}
                 inKonspekt={inKonspekt}
                 timers={course.study?.timers}
+                canAddSteps={!course.study}
               />
             )}
           </motion.div>
