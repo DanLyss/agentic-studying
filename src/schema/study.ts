@@ -17,6 +17,8 @@ export const Timers = z.object({
   solveSolution: Minutes.default(20),
   /** Домашка по программированию: как часто просят показать код. */
   checkIn: Minutes.min(1).default(30),
+  /** Стадия отладки: как часто смотрят её статус. */
+  debugCheckIn: Minutes.min(1).default(20),
 });
 
 export const StudySettings = z.object({

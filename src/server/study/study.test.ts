@@ -172,6 +172,19 @@ describe("курс по лекциям: программирование", () =>
     );
     h = (await call<Homework>(hw)).body;
     expect(h.stuck).toHaveLength(1);
+
+    // Отладка: статус не чаще раза в 20 минут, подсказка только при отставании.
+    await call(`${hw}/debug`, "POST", { budgetMin: 40 });
+    const dump = { code: "int main(){}", problem: "падает" };
+    later(19);
+    expect((await call(`${hw}/debug/checkin`, "POST", dump)).status).toBe(409);
+    later(1);
+    await agent(`${hw}/debug/checkin`, { percent: 80, hint: "Лишняя подсказка." }, dump);
+    later(20);
+    await agent(`${hw}/debug/checkin`, { percent: 20, hint: "Проверь границы цикла." }, dump);
+    h = (await call<Homework>(hw)).body;
+    expect(h.debug?.checkins.map((x) => x.hint)).toEqual([undefined, "Проверь границы цикла."]);
+    expect((await call(`${hw}/debug`, "POST", { done: true })).status).toBe(200);
   });
 });
 

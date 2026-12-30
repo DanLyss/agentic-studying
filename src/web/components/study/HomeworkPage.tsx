@@ -107,7 +107,10 @@ export function HomeworkPage({ courseId, id }: { courseId: string; id: string })
         );
       })}
 
-      {ready && settings.kind === "programming" && (
+      {ready && (settings.kind === "math-programming" || (settings.kind === "programming" && hw.startedAt)) && (
+        <Debug hw={hw} settings={settings} job={jobPost} busy={job.running} post={post} />
+      )}
+      {ready && settings.kind === "programming" && !(hw.debug && !hw.debug.endedAt) && (
         <Programming
           hw={hw}
           settings={settings}
@@ -149,7 +152,6 @@ function Programming({
   const action = useAction();
   const [code, setCode] = useState("");
   const [stuck, setStuck] = useState("");
-  const [question, setQuestion] = useState("");
   const total = hw.overrideMin ?? hw.estimateMin ?? 120;
   const patch = (body: unknown) =>
     action.run(async () => {
@@ -234,22 +236,7 @@ function Programming({
           <b>{s.text}</b> — {s.hint}
         </p>
       ))}
-      <div className="grid gap-2 border-t border-line pt-3">
-        <p className="text-sm font-semibold">Общий вопрос по языку или отладке (не про твой код)</p>
-        <textarea className={field} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />
-        <div>
-          <Button disabled={busy || !question.trim()} onClick={() => job("/ask", { text: question })}>
-            Спросить
-          </Button>
-        </div>
-        {hw.asked.map((a) => (
-          <div key={a.at} className="rounded-lg bg-surface-2 px-3.5 py-2 text-sm">
-            <b>{a.text}</b>
-            <Markdown>{a.answer}</Markdown>
-            {a.section && <p className="text-accent">Разбирается в части {a.section} — повтори её.</p>}
-          </div>
-        ))}
-      </div>
+      <GeneralQuestion hw={hw} busy={busy} job={job} />
       {action.error && <p className="text-sm text-bad">{action.error}</p>}
       {hw.doneAt ? (
         <p className="text-ok">Домашка завершена.</p>
@@ -258,6 +245,114 @@ function Programming({
           <Button onClick={() => patch({ done: true })}>Я закончил</Button>
         </div>
       )}
+    </section>
+  );
+}
+
+function GeneralQuestion({ hw, busy, job }: Pick<Solve, "hw" | "busy" | "job">) {
+  const [question, setQuestion] = useState("");
+  return (
+    <div className="grid gap-2 border-t border-line pt-3">
+      <p className="text-sm font-semibold">Общий вопрос по языку или отладке (не про твой код)</p>
+      <textarea className={field} rows={2} value={question} onChange={(e) => setQuestion(e.target.value)} />
+      <div>
+        <Button disabled={busy || !question.trim()} onClick={() => job("/ask", { text: question })}>
+          Спросить
+        </Button>
+      </div>
+      {hw.asked.map((a) => (
+        <div key={a.at} className="rounded-lg bg-surface-2 px-3.5 py-2 text-sm">
+          <b>{a.text}</b>
+          <Markdown>{a.answer}</Markdown>
+          {a.section && <p className="text-accent">Разбирается в части {a.section} — повтори её.</p>}
+        </div>
+      ))}
+    </div>
+  );
+}
+
+/** Код написан, но не работает: свой запас времени, статус раз в debugCheckIn минут. */
+function Debug({ hw, settings, busy, job, post }: Solve) {
+  const since = useNow();
+  const [code, setCode] = useState("");
+  const [problem, setProblem] = useState("");
+  const debug = hw.debug && !hw.debug.endedAt ? hw.debug : undefined;
+  if (!debug) {
+    return (
+      <div>
+        <Button onClick={() => post("/debug", {})}>Код написан, но не работает — начать отладку</Button>
+      </div>
+    );
+  }
+  const last = debug.checkins.at(-1);
+  const wait = settings.timers.debugCheckIn - since(last?.at ?? debug.startedAt);
+  return (
+    <section className={`${card} grid gap-3`}>
+      <h2 className="font-semibold">Отладка</h2>
+      <form
+        className="flex items-center gap-2 text-sm"
+        onSubmit={(e) => {
+          e.preventDefault();
+          post("/debug", { budgetMin: Number(new FormData(e.currentTarget).get("min")) });
+        }}
+      >
+        Время на отладку, мин:
+        <input
+          key={debug.budgetMin}
+          name="min"
+          type="number"
+          min={10}
+          defaultValue={debug.budgetMin}
+          className={`${field} w-28`}
+        />
+        <Button type="submit">Изменить</Button>
+      </form>
+      <p className="text-sm text-muted">
+        Прошло {Math.floor(since(debug.startedAt))} из {debug.budgetMin} мин.{" "}
+        {last && `Статус: примерно ${Math.round(last.percent)}% до рабочего решения.`}
+      </p>
+      {debug.checkins.map(
+        (c) =>
+          c.hint && (
+            <p key={c.at} className="rounded-lg bg-warn-soft px-3.5 py-2 text-sm">
+              {c.hint}
+            </p>
+          ),
+      )}
+      {wait > 0 ? (
+        <p className="text-sm text-muted">Посмотрю статус через {Math.ceil(wait)} мин.</p>
+      ) : (
+        <div className="grid gap-2">
+          <p className="font-semibold text-warn">Время проверки: вставь текущий код и что именно не работает.</p>
+          <textarea
+            className={`${field} font-mono text-xs`}
+            rows={6}
+            placeholder="Весь код"
+            value={code}
+            onChange={(e) => setCode(e.target.value)}
+          />
+          <textarea
+            className={field}
+            rows={3}
+            placeholder="Ошибка или неверный вывод, что уже проверил"
+            value={problem}
+            onChange={(e) => setProblem(e.target.value)}
+          />
+          <div>
+            <Button
+              primary
+              disabled={busy || !code.trim() || !problem.trim()}
+              onClick={() => job("/debug/checkin", { code, problem })}
+            >
+              Отправить статус
+            </Button>
+          </div>
+        </div>
+      )}
+      <GeneralQuestion hw={hw} busy={busy} job={job} />
+      <div>
+        <Button onClick={() => post("/debug", { done: true })}>Заработало — закончить отладку</Button>
+      </div>
     </section>
   );
 }

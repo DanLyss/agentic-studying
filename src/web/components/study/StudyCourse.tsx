@@ -11,6 +11,7 @@ const TIMERS: [keyof StudySettings["timers"], string][] = [
   ["solveHint", "Домашка: спросить идеи через, мин"],
   ["solveSolution", "Домашка: открыть решение ещё через, мин"],
   ["checkIn", "Домашка: показывать код каждые, мин"],
+  ["debugCheckIn", "Отладка: смотреть статус каждые, мин"],
 ];
 
 export function StudyCourse({

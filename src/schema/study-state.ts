@@ -26,7 +26,21 @@ export const Problem = z.object({
 });
 export type Problem = z.infer<typeof Problem>;
 
+/** Отладка уже написанного кода: свой запас времени и проверки с редкой подсказкой. */
+export const Debugging = z.object({
+  startedAt: IsoDateTime,
+  endedAt: IsoDateTime.optional(),
+  budgetMin: z.number().int().positive(),
+  checkins: z
+    .array(
+      z.object({ at: IsoDateTime, percent: z.number(), behind: z.boolean(), hint: Markdown.optional() }),
+    )
+    .default([]),
+});
+export type Debugging = z.infer<typeof Debugging>;
+
 export const Homework = z.object({
+  debug: Debugging.optional(),
   id: z.string().regex(/^hw-[0-9a-f]{8}$/),
   course: Slug,
   title: z.string().min(1),

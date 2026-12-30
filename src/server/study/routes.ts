@@ -8,7 +8,7 @@ import { type Context, Hono } from "hono";
 import { z } from "zod";
 import type { StudyCourseResponse, StudyLecture } from "../../lib/api.ts";
 import { Exam, Homework, MediaName, Slug, StepId, StudySettings, type TopicQuiz } from "../../schema/index.ts";
-import { partLabel } from "../../schema/study.ts";
+import { hasCode, partLabel } from "../../schema/study.ts";
 import { JobConflict, type JobManager } from "../agent/jobs.ts";
 import { assignPrompt, examAskPrompt, parseAssign, parseSelf, selfPrompt, splitQuestions } from "./exam.ts";
 import { ExamSlides, examSlidesPrompt, parseJson, parsePart, partPrompt } from "./generate.ts";
@@ -399,9 +399,52 @@ export function studyRoutes({ learningDir, homeworkDir, jobs, now = () => new Da
     });
   });
 
+  /* Отладка (программирование и смешанный курс): код не правим, каждые debugCheckIn минут — статус. */
+  const debugging = (h: Homework) => !!h.debug && !h.debug.endedAt;
+
+  app.post("/courses/:id/homework/:hw/debug", async (c) => {
+    const { course, h, save } = await hwOf(c);
+    if (!hasCode(course.study)) throw new StudyError(422, "отладка есть только в курсах с программированием");
+    assertReady(h);
+    if (course.study.kind === "programming" && !h.startedAt) throw new StudyError(409, "решение не начато");
+    const data = await body(
+      c,
+      z.strictObject({ budgetMin: z.number().int().min(10).max(6000).optional(), done: z.boolean().optional() }),
+    );
+    return c.json(
+      await save((cur) => {
+        const open = cur.debug && !cur.debug.endedAt ? cur.debug : undefined;
+        if (data.done) return open ? { ...cur, debug: { ...open, endedAt: iso() } } : cur;
+        const debug = open ?? { startedAt: iso(), budgetMin: hw.debugBudget(cur), checkins: [] };
+        return { ...cur, debug: { ...debug, budgetMin: data.budgetMin ?? debug.budgetMin } };
+      }),
+    );
+  });
+
+  app.post("/courses/:id/homework/:hw/debug/checkin", async (c) => {
+    const { course, h, save } = await hwOf(c);
+    if (!h.debug || !debugging(h)) throw new StudyError(409, "отладка не начата");
+    const since = h.debug.checkins.at(-1)?.at ?? h.debug.startedAt;
+    if (hw.minutesSince(since, now()) < course.study.timers.debugCheckIn) {
+      throw new StudyError(409, "ещё рано — отлаживай сам");
+    }
+    const data = await body(c, z.strictObject({ code: z.string().min(1).max(300_000), problem: Text }));
+    return ask(c, course.id, "Проверка отладки", hw.debugPrompt(course, h, data.code, data.problem), async (r) => {
+      const res = hw.parseDebug(r);
+      await save((cur) => {
+        if (!cur.debug) return cur;
+        const behind = hw.lagging(cur.debug.startedAt, cur.debug.budgetMin, res.percent, now());
+        // Подсказка сохраняется только при сильном отставании; дамп кода не сохраняется.
+        const hint = behind && res.hint ? hw.noCode(res.hint) : undefined;
+        const checkin = { at: iso(), percent: res.percent, behind, ...(hint ? { hint } : {}) };
+        return { ...cur, debug: { ...cur.debug, checkins: [...cur.debug.checkins, checkin] } };
+      });
+    });
+  });
+
   app.post("/courses/:id/homework/:hw/ask", async (c) => {
     const { course, h, save } = await hwOf(c);
-    assertSolving(course, h);
+    if (!debugging(h)) assertSolving(course, h);
     const { text } = await body(c, z.strictObject({ text: Text }));
     return ask(c, course.id, "Общий вопрос", hw.generalPrompt(course, text), async (r) => {
       const a = hw.parseGeneral(r);
